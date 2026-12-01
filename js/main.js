@@ -87,13 +87,21 @@ if (productOutputEl && typeof products !== 'undefined') {
 const detailRoot = document.querySelector('[data-product-detail]');
 if (detailRoot && typeof products !== 'undefined') {
   const params = new URLSearchParams(window.location.search);
-  const idParam = Number(params.get('id'));
-  const product = products.find((item) => item.id === idParam) || products[0];
+  const idParam = params.get('id');
+  const product = /^\d+$/.test(idParam) ? products.find((item) => item.id === Number(idParam)) : undefined;
+  const crumbCurrent = document.querySelector('[data-detail-breadcrumb]');
+  const specsSection = document.querySelector('[data-detail-specs]');
 
-  if (product) {
+  crumbCurrent.hidden = false;
+  if (!product) {
+    document.title = 'Товар не найден – TechNova';
+    crumbCurrent.textContent = 'Товар не найден';
+    document.querySelector('[data-detail-missing]').hidden = false;
+  } else {
+    detailRoot.hidden = false;
+    specsSection.hidden = !product.specs;
     document.title = `${product.title} – TechNova`;
 
-    const crumbCurrent = document.querySelector('[data-detail-breadcrumb]');
     const imgEl = detailRoot.querySelector('[data-detail-image]');
     const titleEl = detailRoot.querySelector('[data-detail-title]');
     const priceEl = detailRoot.querySelector('[data-detail-price]');

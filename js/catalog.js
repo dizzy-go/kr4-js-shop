@@ -3,6 +3,7 @@ const searchInput = document.querySelector('#catalog-search');
 const categoryCheckboxes = Array.from(document.querySelectorAll('input[name="category"]'));
 const priceFromInput = document.querySelector('#price-from');
 const priceToInput = document.querySelector('#price-to');
+const priceRangeError = document.querySelector('#price-range-error');
 const sortSelect = document.querySelector('#sort-select');
 const filtersForm = document.querySelector('#filters-form');
 const catalogCount = document.querySelector('[data-catalog-count]');
@@ -29,11 +30,9 @@ function filterProductsByCategories(items, categories) {
 }
 
 function filterProductsByPrice(items, minPrice, maxPrice) {
-  const min = Number.isFinite(minPrice) && minPrice > 0 ? minPrice : 0;
-  const max = Number.isFinite(maxPrice) && maxPrice > 0 ? maxPrice : Infinity;
   return items.filter((item) => {
     const finalPrice = calculateFinalPrice(item.price, item.discountPercent);
-    return finalPrice >= min && finalPrice <= max;
+    return finalPrice >= minPrice && finalPrice <= maxPrice;
   });
 }
 
@@ -162,16 +161,20 @@ function createProductCard(product, isFavorite) {
   const favBtn = document.createElement('button');
   favBtn.type = 'button';
   favBtn.classList.add('favorite-btn');
-  if (isFavorite) favBtn.classList.add('is-favorite');
   favBtn.dataset.action = 'toggle-favorite';
   favBtn.dataset.productId = String(product.id);
-  favBtn.setAttribute('aria-pressed', String(Boolean(isFavorite)));
-  favBtn.setAttribute('aria-label', isFavorite ? 'Убрать из избранного' : 'Добавить в избранное');
-  favBtn.textContent = isFavorite ? '♥' : '♡';
+  updateFavoriteButton(favBtn, isFavorite);
 
   actions.append(quickViewBtn, addBtn, favBtn);
   card.append(image, meta, titleLink, description, priceWrap, actions);
   return card;
+}
+
+function updateFavoriteButton(button, isFavorite) {
+  button.classList.toggle('is-favorite', isFavorite);
+  button.setAttribute('aria-pressed', String(isFavorite));
+  button.setAttribute('aria-label', isFavorite ? 'Убрать из избранного' : 'Добавить в избранное');
+  button.textContent = isFavorite ? '♥' : '♡';
 }
 
 function renderCatalog(items) {
@@ -194,18 +197,30 @@ function renderCatalog(items) {
   });
 }
 
-function syncFiltersFromDom() {
-  catalogState.categories = categoryCheckboxes
-    .filter((cb) => cb.checked)
-    .map((cb) => cb.value);
+function setPriceRangeError(message) {
+  priceRangeError.textContent = message;
+  priceRangeError.hidden = !message;
+  if (message) {
+    priceToInput.setAttribute('aria-invalid', 'true');
+  } else {
+    priceToInput.removeAttribute('aria-invalid');
+  }
+}
 
-  const rawFrom = priceFromInput ? priceFromInput.value.trim() : '';
-  const rawTo = priceToInput ? priceToInput.value.trim() : '';
+function applyPriceRange() {
+  const min = Number(priceFromInput.value);
+  const max = priceToInput.value === '' ? Infinity : Number(priceToInput.value);
 
-  catalogState.priceFrom = rawFrom !== '' && Number.isFinite(Number(rawFrom)) ? Number(rawFrom) : 0;
-  catalogState.priceTo = rawTo !== '' && Number.isFinite(Number(rawTo)) && Number(rawTo) > 0
-    ? Number(rawTo)
-    : Infinity;
+  if (min > max) {
+    setPriceRangeError('Цена «До» должна быть не ниже цены «От».');
+    priceToInput.focus();
+    return;
+  }
+
+  setPriceRangeError('');
+  catalogState.priceFrom = min;
+  catalogState.priceTo = max;
+  updateCatalog();
 }
 
 function updateCatalog() {
@@ -222,7 +237,9 @@ if (searchInput) {
 
 categoryCheckboxes.forEach((checkbox) => {
   checkbox.addEventListener('change', () => {
-    syncFiltersFromDom();
+    catalogState.categories = categoryCheckboxes
+      .filter((item) => item.checked)
+      .map((item) => item.value);
     updateCatalog();
   });
 });
@@ -237,8 +254,7 @@ if (sortSelect) {
 if (filtersForm) {
   filtersForm.addEventListener('submit', (event) => {
     event.preventDefault();
-    syncFiltersFromDom();
-    updateCatalog();
+    applyPriceRange();
   });
 }
 
@@ -257,6 +273,7 @@ if (resetFiltersBtn) {
     if (priceFromInput) priceFromInput.value = '';
     if (priceToInput) priceToInput.value = '';
     if (sortSelect) sortSelect.value = 'default';
+    setPriceRangeError('');
 
     updateCatalog();
   });
@@ -282,7 +299,7 @@ if (productsContainer) {
     if (action === 'toggle-favorite') {
       if (typeof toggleFavorite === 'function') {
         toggleFavorite(productId);
-        updateCatalog();
+        updateFavoriteButton(actionBtn, loadFavorites().includes(productId));
       }
     }
 

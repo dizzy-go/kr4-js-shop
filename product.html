@@ -11,7 +11,6 @@
   <script src="js/pricing.js" defer></script>
   <script src="js/storage.js" defer></script>
   <script src="js/cart.js" defer></script>
-  <script src="js/catalog.js" defer></script>
   <script src="js/main.js" defer></script>
 </head>
 <body>
@@ -46,17 +45,22 @@
     <nav class="breadcrumbs" aria-label="Хлебные крошки">
       <a class="breadcrumbs__link" href="index.html">Главная</a>
       <a class="breadcrumbs__link" href="catalog.html">Каталог</a>
-      <span class="breadcrumbs__current" data-detail-breadcrumb>Наушники SonicWave Pro</span>
+      <span class="breadcrumbs__current" data-detail-breadcrumb hidden></span>
     </nav>
 
-    <section class="product-detail" data-product-detail>
+    <section class="catalog-empty" data-detail-missing hidden>
+      <h1 class="section__title">Товар не найден</h1>
+      <a class="button button--primary" href="catalog.html">Вернуться в каталог</a>
+    </section>
+
+    <section class="product-detail" data-product-detail hidden>
       <div class="product-detail__media">
-        <img class="product-detail__image" src="images/naushniki.jpg" alt="Беспроводные наушники SonicWave Pro" width="640" height="480" data-detail-image>
+        <img class="product-detail__image" alt="" width="640" height="480" data-detail-image>
       </div>
       <div class="product-detail__info">
-        <h1 class="product-detail__title" data-detail-title>Наушники SonicWave Pro</h1>
-        <p class="product-detail__price" data-detail-price>14 990 руб.</p>
-        <p class="product-detail__description" data-detail-description>Иммерсивный звук, активное шумоподавление (ANC) и премиальные материалы.</p>
+        <h1 class="product-detail__title" data-detail-title></h1>
+        <p class="product-detail__price" data-detail-price></p>
+        <p class="product-detail__description" data-detail-description></p>
         <div class="product-card__actions">
           <button class="button button--primary" type="button" data-detail-add>Добавить в корзину</button>
           <a class="button button--secondary" href="order.html">Оформить заявку</a>
@@ -64,7 +68,7 @@
       </div>
     </section>
 
-    <section class="section">
+    <section class="section" data-detail-specs hidden>
       <h2 class="section__title">Характеристики</h2>
       <div class="table-wrapper">
         <table class="product-table">
@@ -75,20 +79,7 @@
               <th scope="col">Значение</th>
             </tr>
           </thead>
-          <tbody data-product-specs>
-            <tr>
-              <th scope="row" data-label="Параметр">Тип</th>
-              <td data-label="Значение">Накладные, беспроводные</td>
-            </tr>
-            <tr>
-              <th scope="row" data-label="Параметр">Подключение</th>
-              <td data-label="Значение">Bluetooth 5.3 / 3.5 мм</td>
-            </tr>
-            <tr>
-              <th scope="row" data-label="Параметр">Время работы</th>
-              <td data-label="Значение">До 30 часов</td>
-            </tr>
-          </tbody>
+          <tbody data-product-specs></tbody>
         </table>
       </div>
     </section>

@@ -72,9 +72,10 @@
           <fieldset class="filters-form__group">
             <legend class="filters-form__legend">Цена, руб.</legend>
             <label class="filters-form__label" for="price-from">От</label>
-            <input class="filters-form__input" id="price-from" name="price-from" type="number" min="0" placeholder="0">
+            <input class="filters-form__input" id="price-from" name="price-from" aria-describedby="price-range-error" type="number" min="0" placeholder="0">
             <label class="filters-form__label" for="price-to">До</label>
-            <input class="filters-form__input" id="price-to" name="price-to" type="number" min="0" placeholder="20000">
+            <input class="filters-form__input" id="price-to" name="price-to" aria-describedby="price-range-error" type="number" min="0" placeholder="20000">
+            <p class="form-error" id="price-range-error" role="alert" hidden></p>
           </fieldset>
 
           <button class="button button--primary" type="submit">Применить</button>
