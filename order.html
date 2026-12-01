@@ -8,6 +8,7 @@
   <link rel="stylesheet" href="css/style.css">
   <link rel="stylesheet" href="css/responsive.css">
   <script src="js/data.js" defer></script>
+  <script src="js/pricing.js" defer></script>
   <script src="js/storage.js" defer></script>
   <script src="js/cart.js" defer></script>
   <script src="js/validation.js" defer></script>
@@ -49,7 +50,20 @@
 
     <section class="section">
       <h1 class="section__title">Оформление заявки</h1>
-      <p>Заполните форму ниже, чтобы наш менеджер связался с вами для уточнения деталей заказа.</p>
+      <p>Заполните форму для учебной заявки. Данные введённых полей остаются на этой странице.</p>
+
+      <section class="catalog-filters order-summary" aria-labelledby="order-summary-title" data-order-summary>
+        <h2 class="section__title" id="order-summary-title">Состав заявки</h2>
+        <p data-order-empty>Корзина пуста. Можно оставить общую заявку или <a href="catalog.html">выбрать товары</a>.</p>
+        <div data-order-content hidden>
+          <ul data-order-items></ul>
+          <p>Промежуточная сумма: <strong data-order-subtotal></strong></p>
+          <p>Промокод: <strong data-order-promo></strong></p>
+          <p>Скидка по промокоду: <strong data-order-discount></strong></p>
+          <p>Итого: <strong data-order-total></strong></p>
+          <a href="cart.html">Изменить корзину</a>
+        </div>
+      </section>
 
       <form class="order-form order-form--page" id="order-form" action="#" method="post" novalidate>
         <div class="order-form__field">
@@ -84,7 +98,7 @@
         </div>
 
         <div class="order-form__actions">
-          <button class="button button--primary" type="submit">Отправить заявку</button>
+          <button class="button button--primary" type="submit">Подготовить заявку</button>
         </div>
       </form>
 

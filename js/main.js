@@ -107,10 +107,8 @@ if (detailRoot && typeof products !== 'undefined') {
     }
     if (titleEl) titleEl.textContent = product.title;
     if (priceEl) {
-      const finalPrice = typeof calculateFinalPrice === 'function'
-        ? calculateFinalPrice(product.price, product.discountPercent)
-        : product.price;
-      priceEl.textContent = typeof formatPrice === 'function' ? formatPrice(finalPrice) : `${finalPrice} руб.`;
+      const finalPrice = calculateFinalPrice(product.price, product.discountPercent);
+      priceEl.textContent = formatPrice(finalPrice);
     }
     if (descEl) descEl.textContent = product.description;
 

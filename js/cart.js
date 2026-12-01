@@ -9,13 +9,13 @@ const promoInput = document.querySelector('#promo-code');
 const promoMessage = document.querySelector('[data-promo-message]');
 const clearCartBtn = document.querySelector('[data-clear-cart]');
 
-let appliedPromoPercent = 0;
+const orderSummary = document.querySelector('[data-order-summary]');
 
 function updateCounters() {
-  const cart = typeof loadCart === 'function' ? loadCart() : [];
-  const favorites = typeof loadFavorites === 'function' ? loadFavorites() : [];
+  const { items } = loadCartState();
+  const favorites = loadFavorites();
 
-  const totalQty = cart.reduce((sum, item) => sum + item.quantity, 0);
+  const totalQty = items.reduce((sum, item) => sum + item.quantity, 0);
 
   document.querySelectorAll('[data-cart-count]').forEach((el) => {
     el.textContent = String(totalQty);
@@ -30,38 +30,39 @@ function addToCart(productId) {
   const product = products.find((item) => item.id === productId);
   if (!product || !product.isAvailable) return;
 
-  const cart = loadCart();
-  const existing = cart.find((item) => item.productId === productId);
+  const { items, promoCode } = loadCartState();
+  const existing = items.find((item) => item.productId === productId);
 
   if (existing) {
     existing.quantity += 1;
   } else {
-    cart.push({ productId, quantity: 1 });
+    items.push({ productId, quantity: 1 });
   }
 
-  saveCart(cart);
+  saveCartState({ items, promoCode });
   updateCounters();
   renderCart();
 }
 
 function updateItemQuantity(productId, delta) {
-  const cart = loadCart();
-  const target = cart.find((item) => item.productId === productId);
+  const { items, promoCode } = loadCartState();
+  const target = items.find((item) => item.productId === productId);
   if (!target) return;
 
   target.quantity += delta;
   const nextCart = target.quantity <= 0
-    ? cart.filter((item) => item.productId !== productId)
-    : cart;
+    ? items.filter((item) => item.productId !== productId)
+    : items;
 
-  saveCart(nextCart);
+  saveCartState({ items: nextCart, promoCode });
   updateCounters();
   renderCart();
 }
 
 function removeCartItem(productId) {
-  const nextCart = loadCart().filter((item) => item.productId !== productId);
-  saveCart(nextCart);
+  const { items, promoCode } = loadCartState();
+  const nextCart = items.filter((item) => item.productId !== productId);
+  saveCartState({ items: nextCart, promoCode });
   updateCounters();
   renderCart();
 }
@@ -77,37 +78,32 @@ function toggleFavorite(productId) {
   updateCounters();
 }
 
-function calculateSubtotal(cartItems) {
-  return cartItems.reduce((sum, entry) => {
-    const product = products.find((p) => p.id === entry.productId);
-    if (!product) return sum;
-    const unitPrice = typeof calculateFinalPrice === 'function'
-      ? calculateFinalPrice(product.price, product.discountPercent)
-      : product.price;
-    return sum + unitPrice * entry.quantity;
-  }, 0);
+function getCartSummary({ items, promoCode }) {
+  const lines = items.map(({ productId, quantity }) => {
+    const product = products.find((item) => item.id === productId);
+    const unitPrice = calculateFinalPrice(product.price, product.discountPercent);
+    return { product, quantity, unitPrice, lineSum: unitPrice * quantity };
+  });
+  const subtotal = lines.reduce((sum, line) => sum + line.lineSum, 0);
+  const promoPercent = promoCodes[promoCode] ?? 0;
+  const discount = Math.round(subtotal * promoPercent / 100);
+  return { lines, subtotal, promoCode, promoPercent, discount, total: subtotal - discount };
 }
 
 function renderCart() {
-  const cart = loadCart();
-  const hasItems = cart.length > 0;
-
-  if (cartEmpty) cartEmpty.hidden = hasItems;
-  if (cartContent) cartContent.hidden = !hasItems;
-
   if (!cartTbody) return;
 
+  const summary = getCartSummary(loadCartState());
+  const hasItems = summary.lines.length > 0;
+  cartEmpty.hidden = hasItems;
+  cartContent.hidden = !hasItems;
+  if (!hasItems) {
+    promoInput.value = '';
+    promoMessage.hidden = true;
+  }
   cartTbody.replaceChildren();
 
-  cart.forEach((entry) => {
-    const product = products.find((p) => p.id === entry.productId);
-    if (!product) return;
-
-    const unitPrice = typeof calculateFinalPrice === 'function'
-      ? calculateFinalPrice(product.price, product.discountPercent)
-      : product.price;
-    const lineSum = unitPrice * entry.quantity;
-
+  summary.lines.forEach(({ product, quantity, unitPrice, lineSum }) => {
     const tr = document.createElement('tr');
 
     const titleTd = document.createElement('td');
@@ -116,7 +112,7 @@ function renderCart() {
 
     const priceTd = document.createElement('td');
     priceTd.dataset.label = 'Цена';
-    priceTd.textContent = typeof formatPrice === 'function' ? formatPrice(unitPrice) : `${unitPrice} руб.`;
+    priceTd.textContent = formatPrice(unitPrice);
 
     const qtyTd = document.createElement('td');
     qtyTd.dataset.label = 'Количество';
@@ -129,7 +125,7 @@ function renderCart() {
     decBtn.dataset.productId = String(product.id);
 
     const qtyVal = document.createElement('span');
-    qtyVal.textContent = ` ${entry.quantity} `;
+    qtyVal.textContent = ` ${quantity} `;
     qtyVal.style.paddingInline = '0.4rem';
 
     const incBtn = document.createElement('button');
@@ -143,7 +139,7 @@ function renderCart() {
 
     const sumTd = document.createElement('td');
     sumTd.dataset.label = 'Сумма';
-    sumTd.textContent = typeof formatPrice === 'function' ? formatPrice(lineSum) : `${lineSum} руб.`;
+    sumTd.textContent = formatPrice(lineSum);
 
     const actTd = document.createElement('td');
     actTd.dataset.label = 'Действие';
@@ -159,19 +155,29 @@ function renderCart() {
     cartTbody.append(tr);
   });
 
-  const subtotal = calculateSubtotal(cart);
-  const discountSum = Math.round((subtotal * appliedPromoPercent) / 100);
-  const total = Math.max(0, subtotal - discountSum);
+  subtotalEl.textContent = formatPrice(summary.subtotal);
+  discountEl.textContent = formatPrice(summary.discount);
+  totalEl.textContent = formatPrice(summary.total);
+}
 
-  if (subtotalEl) {
-    subtotalEl.textContent = typeof formatPrice === 'function' ? formatPrice(subtotal) : `${subtotal} руб.`;
-  }
-  if (discountEl) {
-    discountEl.textContent = typeof formatPrice === 'function' ? formatPrice(discountSum) : `${discountSum} руб.`;
-  }
-  if (totalEl) {
-    totalEl.textContent = typeof formatPrice === 'function' ? formatPrice(total) : `${total} руб.`;
-  }
+function renderOrderSummary() {
+  if (!orderSummary) return;
+
+  const { lines, subtotal, promoCode, promoPercent, discount, total } = getCartSummary(loadCartState());
+  orderSummary.querySelector('[data-order-empty]').hidden = lines.length > 0;
+  orderSummary.querySelector('[data-order-content]').hidden = lines.length === 0;
+  const list = orderSummary.querySelector('[data-order-items]');
+
+  lines.forEach(({ product, quantity, lineSum }) => {
+    const item = document.createElement('li');
+    item.textContent = `${product.title} × ${quantity} — ${formatPrice(lineSum)}`;
+    list.append(item);
+  });
+
+  orderSummary.querySelector('[data-order-subtotal]').textContent = formatPrice(subtotal);
+  orderSummary.querySelector('[data-order-promo]').textContent = promoCode ? `${promoCode} (−${promoPercent}%)` : 'Без промокода';
+  orderSummary.querySelector('[data-order-discount]').textContent = formatPrice(discount);
+  orderSummary.querySelector('[data-order-total]').textContent = formatPrice(total);
 }
 
 if (cartTbody) {
@@ -188,40 +194,41 @@ if (cartTbody) {
   });
 }
 
-if (promoForm && promoInput && promoMessage) {
+if (promoForm) {
+  function showAppliedPromo(code) {
+    promoMessage.textContent = `Промокод ${code} применён — скидка ${promoCodes[code]}%.`;
+    promoMessage.hidden = false;
+  }
+
+  const { promoCode } = loadCartState();
+  if (promoCode) {
+    promoInput.value = promoCode;
+    showAppliedPromo(promoCode);
+  }
+
   promoForm.addEventListener('submit', (event) => {
     event.preventDefault();
     const code = promoInput.value.trim().toUpperCase();
-
-    if (!code) {
-      appliedPromoPercent = 0;
-      promoMessage.hidden = false;
-      promoMessage.textContent = 'Промокод сброшен.';
-      renderCart();
-      return;
-    }
-
-    if (typeof promoCodes !== 'undefined' && Object.hasOwn(promoCodes, code)) {
-      appliedPromoPercent = promoCodes[code];
-      promoMessage.hidden = false;
-      promoMessage.textContent = `Промокод ${code} применён — скидка ${appliedPromoPercent}%.`;
-    } else {
-      appliedPromoPercent = 0;
-      promoMessage.hidden = false;
-      promoMessage.textContent = 'Неизвестный промокод. Попробуйте TECHNOVA10 или START5.';
-    }
+    const { items } = loadCartState();
+    const validCode = Object.hasOwn(promoCodes, code);
+    saveCartState({ items, promoCode: validCode ? code : '' });
     renderCart();
+
+    if (validCode) {
+      promoInput.value = code;
+      showAppliedPromo(code);
+    } else {
+      promoMessage.hidden = false;
+      promoMessage.textContent = code
+        ? 'Неизвестный промокод. Попробуйте TECHNOVA10 или START5.'
+        : 'Промокод сброшен.';
+    }
   });
 }
 
 if (clearCartBtn) {
   clearCartBtn.addEventListener('click', () => {
-    saveCart([]);
-    appliedPromoPercent = 0;
-    if (promoMessage) {
-      promoMessage.textContent = '';
-      promoMessage.hidden = true;
-    }
+    saveCartState({ items: [], promoCode: '' });
     updateCounters();
     renderCart();
   });
@@ -229,3 +236,4 @@ if (clearCartBtn) {
 
 updateCounters();
 renderCart();
+renderOrderSummary();

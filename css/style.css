@@ -783,3 +783,11 @@ h4 {
   text-align: center;
   margin-top: auto;
 }
+.order-summary {
+  margin-block: var(--space-lg);
+}
+
+.order-summary ul {
+  padding-inline-start: var(--space-lg);
+  margin-bottom: var(--space-sm);
+}
