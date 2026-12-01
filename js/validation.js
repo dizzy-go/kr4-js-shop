@@ -25,25 +25,18 @@ if (orderForm) {
     }
   }
 
-  function normalizeDigits(raw) {
-    const digits = raw.replace(/\D/g, '');
-    if (!digits) return '';
-    if (digits.startsWith('8')) return `7${digits.slice(1, 11)}`;
-    if (digits.startsWith('7')) return digits.slice(0, 11);
-    return `7${digits.slice(0, 10)}`;
+  function normalizePhone(raw) {
+    const value = raw.trim();
+    if (!/^\+?[0-9\s()-]+$/.test(value)) return null;
+
+    const digits = value.replace(/\D/g, '');
+    if (value.startsWith('+')) return /^7\d{10}$/.test(digits) ? digits.slice(1) : null;
+    if (/^\d{10}$/.test(digits)) return digits;
+    return /^[78]\d{10}$/.test(digits) ? digits.slice(1) : null;
   }
 
-  function formatPhone(raw) {
-    const digits = normalizeDigits(raw);
-    if (!digits) return '';
-    const rest = digits.slice(1);
-    let out = '+7';
-    if (rest.length > 0) out += ` (${rest.slice(0, 3)}`;
-    if (rest.length >= 3) out += ')';
-    if (rest.length > 3) out += ` ${rest.slice(3, 6)}`;
-    if (rest.length > 6) out += `-${rest.slice(6, 8)}`;
-    if (rest.length > 8) out += `-${rest.slice(8, 10)}`;
-    return out;
+  function formatPhone(digits) {
+    return `+7 (${digits.slice(0, 3)}) ${digits.slice(3, 6)}-${digits.slice(6, 8)}-${digits.slice(8)}`;
   }
 
   function validateName() {
@@ -69,13 +62,14 @@ if (orderForm) {
     return true;
   }
 
-  function validatePhone() {
+  function validatePhone(format = false) {
     if (!phoneInput) return true;
-    const digits = normalizeDigits(phoneInput.value);
-    if (digits.length !== 11 || !digits.startsWith('7')) {
+    const digits = normalizePhone(phoneInput.value);
+    if (!digits) {
       setFieldError(phoneInput, phoneError, 'Введите корректный телефон в формате +7 (900) 000-00-00.');
       return false;
     }
+    if (format) phoneInput.value = formatPhone(digits);
     setFieldError(phoneInput, phoneError, '');
     return true;
   }
@@ -92,24 +86,10 @@ if (orderForm) {
 
   if (phoneInput) {
     phoneInput.addEventListener('input', () => {
-      const caret = phoneInput.selectionStart ?? phoneInput.value.length;
-      const digitsLeft = phoneInput.value.slice(0, caret).replace(/\D/g, '').length;
-      const formatted = formatPhone(phoneInput.value);
-      phoneInput.value = formatted;
-
-      let pos = formatted.length;
-      let seen = 0;
-      for (let i = 0; i < formatted.length; i += 1) {
-        if (/\d/.test(formatted[i])) {
-          seen += 1;
-          if (seen >= digitsLeft) {
-            pos = i + 1;
-            break;
-          }
-        }
-      }
-      phoneInput.setSelectionRange(pos, pos);
-      validatePhone();
+      if (phoneInput.hasAttribute('aria-invalid')) validatePhone();
+    });
+    phoneInput.addEventListener('blur', () => {
+      if (phoneInput.value.trim()) validatePhone(true);
     });
   }
 
@@ -123,10 +103,11 @@ if (orderForm) {
 
     const validName = validateName();
     const validEmail = validateEmail();
-    const validPhone = validatePhone();
+    const validPhone = validatePhone(true);
     const validAgreement = validateAgreement();
 
     if (!validName || !validEmail || !validPhone || !validAgreement) {
+      orderForm.querySelector('[aria-invalid="true"]')?.focus();
       return;
     }
 
