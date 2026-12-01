@@ -1,4 +1,5 @@
 const productsContainer = document.querySelector('[data-products-container]');
+const featuredContainer = document.querySelector('[data-featured-products]');
 const searchInput = document.querySelector('#catalog-search');
 const categoryCheckboxes = Array.from(document.querySelectorAll('input[name="category"]'));
 const priceFromInput = document.querySelector('#price-from');
@@ -66,7 +67,7 @@ function getPreparedProducts(items, state) {
   return result;
 }
 
-function createProductCard(product, isFavorite) {
+function createProductCard(product, isFavorite, useQuickView) {
   const card = document.createElement('article');
   card.classList.add('product-card');
   card.dataset.category = product.category;
@@ -143,12 +144,21 @@ function createProductCard(product, isFavorite) {
   const actions = document.createElement('div');
   actions.classList.add('product-card__actions');
 
-  const quickViewBtn = document.createElement('button');
-  quickViewBtn.type = 'button';
-  quickViewBtn.classList.add('button', 'button--secondary', 'quick-view');
-  quickViewBtn.dataset.action = 'quick-view';
-  quickViewBtn.dataset.productId = String(product.id);
-  quickViewBtn.textContent = 'Быстрый просмотр';
+  if (useQuickView) {
+    const quickViewBtn = document.createElement('button');
+    quickViewBtn.type = 'button';
+    quickViewBtn.classList.add('button', 'button--secondary');
+    quickViewBtn.dataset.action = 'quick-view';
+    quickViewBtn.dataset.productId = String(product.id);
+    quickViewBtn.textContent = 'Быстрый просмотр';
+    actions.append(quickViewBtn);
+  } else {
+    const detailsLink = document.createElement('a');
+    detailsLink.classList.add('button', 'button--secondary');
+    detailsLink.href = titleLink.href;
+    detailsLink.textContent = 'Подробнее';
+    actions.append(detailsLink);
+  }
 
   const addBtn = document.createElement('button');
   addBtn.type = 'button';
@@ -165,7 +175,7 @@ function createProductCard(product, isFavorite) {
   favBtn.dataset.productId = String(product.id);
   updateFavoriteButton(favBtn, isFavorite);
 
-  actions.append(quickViewBtn, addBtn, favBtn);
+  actions.append(addBtn, favBtn);
   card.append(image, meta, titleLink, description, priceWrap, actions);
   return card;
 }
@@ -180,9 +190,6 @@ function updateFavoriteButton(button, isFavorite) {
 function renderCatalog(items) {
   if (!productsContainer) return;
 
-  const favoriteIds = typeof loadFavorites === 'function' ? loadFavorites() : [];
-  productsContainer.replaceChildren();
-
   if (catalogCount) {
     catalogCount.textContent = `Найдено товаров: ${items.length}`;
   }
@@ -191,10 +198,13 @@ function renderCatalog(items) {
     catalogEmpty.hidden = items.length > 0;
   }
 
-  items.forEach((product) => {
-    const card = createProductCard(product, favoriteIds.includes(product.id));
-    productsContainer.append(card);
-  });
+  renderProductCards(productsContainer, items, true);
+}
+
+function renderProductCards(container, items, useQuickView) {
+  const favoriteIds = loadFavorites();
+  const cards = items.map((product) => createProductCard(product, favoriteIds.includes(product.id), useQuickView));
+  container.replaceChildren(...cards);
 }
 
 function setPriceRangeError(message) {
@@ -279,10 +289,10 @@ if (resetFiltersBtn) {
   });
 }
 
-if (productsContainer) {
-  productsContainer.addEventListener('click', (event) => {
+function bindProductActions(container) {
+  container.addEventListener('click', (event) => {
     const actionBtn = event.target.closest('[data-action]');
-    if (!actionBtn || !productsContainer.contains(actionBtn)) return;
+    if (!actionBtn || !container.contains(actionBtn)) return;
 
     const productId = Number(actionBtn.dataset.productId);
     const product = products.find((item) => item.id === productId);
@@ -290,30 +300,34 @@ if (productsContainer) {
 
     const action = actionBtn.dataset.action;
 
-    if (action === 'add-to-cart' && product.isAvailable) {
-      if (typeof addToCart === 'function') {
-        addToCart(productId);
-      }
+    if (action === 'add-to-cart') {
+      addToCart(productId);
     }
 
     if (action === 'toggle-favorite') {
-      if (typeof toggleFavorite === 'function') {
-        toggleFavorite(productId);
-        updateFavoriteButton(actionBtn, loadFavorites().includes(productId));
-      }
+      toggleFavorite(productId);
+      updateFavoriteButton(actionBtn, loadFavorites().includes(productId));
     }
 
     if (action === 'quick-view') {
       const modal = document.getElementById('quick-view-modal');
       const modalTitle = document.getElementById('modal-title');
       const modalDesc = document.getElementById('modal-desc');
-      if (modal && modalTitle && modalDesc) {
-        modalTitle.textContent = product.title;
-        modalDesc.textContent = `${product.description} Цена: ${formatPrice(calculateFinalPrice(product.price, product.discountPercent))}.`;
-        modal.showModal();
-      }
+      modalTitle.textContent = product.title;
+      modalDesc.textContent = `${product.description} Цена: ${formatPrice(calculateFinalPrice(product.price, product.discountPercent))}.`;
+      modal.showModal();
     }
   });
+}
 
+if (productsContainer) {
+  bindProductActions(productsContainer);
   updateCatalog();
+}
+
+if (featuredContainer) {
+  const featuredIds = [1, 2, 3];
+  const featured = products.filter((product) => featuredIds.includes(product.id));
+  bindProductActions(featuredContainer);
+  renderProductCards(featuredContainer, featured, false);
 }

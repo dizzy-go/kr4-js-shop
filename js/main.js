@@ -47,20 +47,10 @@ if (menuToggle && siteNav) {
   });
 }
 
-const quickViewBtns = document.querySelectorAll('.quick-view[data-title]');
 const modal = document.getElementById('quick-view-modal');
-const modalTitle = document.getElementById('modal-title');
-const modalDesc = document.getElementById('modal-desc');
 const modalClose = document.getElementById('modal-close');
 
 if (modal && modalClose) {
-  quickViewBtns.forEach((btn) => {
-    btn.addEventListener('click', () => {
-      if (modalTitle) modalTitle.textContent = btn.dataset.title || 'Товар';
-      if (modalDesc) modalDesc.textContent = btn.dataset.desc || '';
-      modal.showModal();
-    });
-  });
   modalClose.addEventListener('click', () => modal.close());
 }
 
